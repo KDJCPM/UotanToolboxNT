@@ -1,0 +1,62 @@
+name: Build Android ELF
+
+on:
+  workflow_dispatch:
+    inputs:
+      VERSION:
+        description: 'Version'
+        required: true
+      BINARY_BRANCH:
+        description: 'Binary branch'
+        required: true
+
+jobs:
+  android-build:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: 10.0.x
+    
+    - name: Setup Android NDK
+      run: |
+        wget -q https://dl.google.com/android/repository/android-ndk-r26d-linux.zip
+        unzip -q android-ndk-r26d-linux.zip
+        echo "NDK_HOME=$PWD/android-ndk-r26d" >> $GITHUB_ENV
+    
+    - name: Clone Binary
+      run: git clone https://github.com/Uotan-Dev/UotanToolboxNT.Binary.git -b ${{ inputs.BINARY_BRANCH }}
+    
+    - name: Build for Android
+      run: |
+        # 需要修改 .csproj 添加 Android 支持
+        # 或者使用 .NET MAUI 的 Android 目标
+        dotnet publish -r android-arm64 --self-contained true -p:AndroidEnableD8=false -o ./publish-arm64
+        dotnet publish -r android-x64 --self-contained true -p:AndroidEnableD8=false -o ./publish-x64
+    
+    - name: Package Android ELF (arm64)
+      run: |
+        mkdir -p android_pkg_arm64
+        cp ./publish-arm64/UotanToolbox android_pkg_arm64/
+        # 复制必要的运行时库
+        cp ./publish-arm64/*.so android_pkg_arm64/ 2>/dev/null || true
+        # 使用 NDK strip
+        $NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip android_pkg_arm64/UotanToolbox 2>/dev/null || true
+        tar -czf UotanToolbox_Android_arm64_${{ inputs.VERSION }}.tar.gz -C android_pkg_arm64 .
+    
+    - name: Package Android ELF (x64)
+      run: |
+        mkdir -p android_pkg_x64
+        cp ./publish-x64/UotanToolbox android_pkg_x64/
+        cp ./publish-x64/*.so android_pkg_x64/ 2>/dev/null || true
+        $NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip android_pkg_x64/UotanToolbox 2>/dev/null || true
+        tar -czf UotanToolbox_Android_x64_${{ inputs.VERSION }}.tar.gz -C android_pkg_x64 .
+    
+    - name: Upload
+      uses: actions/upload-artifact@v4
+      with:
+        name: Android-ELF
+        path: ./UotanToolbox_Android_*.tar.gz

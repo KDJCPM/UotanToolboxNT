@@ -1,45 +1,28 @@
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
-		<!-- 改为 exe 输出 -->
-		<OutputType>Exe</OutputType>
-		
-		<!-- 支持 Android -->
-		<TargetFramework>net10.0-android</TargetFramework>
-		<SupportedOSPlatformVersion>21</SupportedOSPlatformVersion>
-		
+		<OutputType>WinExe</OutputType>
+		<TargetFramework>net10.0</TargetFramework>
 		<Nullable>enable</Nullable>
 		<BuiltInComInteropSupport>true</BuiltInComInteropSupport>
 		<ApplicationManifest>app.manifest</ApplicationManifest>
+		<AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+		<ApplicationIcon>Assets\icon.ico</ApplicationIcon>
+		<RunAnalyzersDuringBuild>False</RunAnalyzersDuringBuild>
 		
-		<!-- 使用 NativeAOT 生成纯 ELF -->
+		<!-- NativeAOT 配置 -->
 		<PublishAot>true</PublishAot>
 		<StripSymbols>true</StripSymbols>
 		<IlcGenerateRuntimeConfigurationFiles>false</IlcGenerateRuntimeConfigurationFiles>
 		<IlcGenerateStackTraceData>false</IlcGenerateStackTraceData>
 		<NativeLib>Static</NativeLib>
+		<SelfContained>true</SelfContained>
 		
-		<!-- 禁用 Android 特有的打包 -->
-		<AndroidEnableD8>false</AndroidEnableD8>
-		<AndroidEnableMultiDex>false</AndroidEnableMultiDex>
-		<AndroidBuildApplicationPackage>false</AndroidBuildApplicationPackage>
-		
-		<ApplicationIcon>Assets\icon.ico</ApplicationIcon>
-		<RunAnalyzersDuringBuild>False</RunAnalyzersDuringBuild>
 		<PackageIcon>OIG.N5o-removebg-preview.png</PackageIcon>
 		<ProduceReferenceAssembly>False</ProduceReferenceAssembly>
 		<AssemblyVersion>3.7.1.0</AssemblyVersion>
 		<FileVersion>3.7.1.0</FileVersion>
 		<Version>3.7.1</Version>
 		<CETCompat>false</CETCompat>
-		
-		<!-- 移除 WinExe 相关 -->
-		<UseWindowsForms>false</UseWindowsForms>
-		<UseWPF>false</UseWPF>
-	</PropertyGroup>
-
-	<!-- 条件编译符号 -->
-	<PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-android'">
-		<DefineConstants>$(DefineConstants);ANDROID;FORCE_LIBRARY_LOADING</DefineConstants>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
@@ -47,20 +30,25 @@
 		<WarningLevel>2</WarningLevel>
 		<DebugType>portable</DebugType>
 	</PropertyGroup>
+	
 	<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
 		<WarningLevel>2</WarningLevel>
 		<DebugType>portable</DebugType>
+		<Optimize>true</Optimize>
+	</PropertyGroup>
+
+	<!-- Linux 特定配置 -->
+	<PropertyGroup Condition="'$(RuntimeIdentifier)' == 'linux-x64' or '$(RuntimeIdentifier)' == 'linux-arm64'">
+		<DefineConstants>$(DefineConstants);LINUX</DefineConstants>
 	</PropertyGroup>
 
 	<ItemGroup>
-		<!-- Avalonia UI 支持（Android 后端） -->
 		<PackageReference Include="Avalonia" Version="11.2.8" />
 		<PackageReference Include="Avalonia.Controls.ColorPicker" Version="11.2.8" />
-		<PackageReference Include="Avalonia.Android" Version="11.2.8" />
+		<PackageReference Include="Avalonia.Desktop" Version="11.2.8" />
 		<PackageReference Include="Avalonia.Fonts.Inter" Version="11.2.8" />
+		<PackageReference Condition="'$(Configuration)' == 'Debug'" Include="Avalonia.Diagnostics" Version="11.2.8" />
 		<PackageReference Include="Avalonia.Markup.Xaml.Loader" Version="11.2.8" />
-		
-		<!-- 其他库（保持兼容） -->
 		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
 		<PackageReference Include="FirmwareKit.AVB" Version="1.1.0" />
 		<PackageReference Include="FirmwareKit.Lp" Version="1.0.0" />
@@ -72,35 +60,90 @@
 		<PackageReference Include="FirmwareKit.Sparse" Version="1.1.0" />
 		<PackageReference Include="FirmwareKit.Comm.Fastboot" Version="1.0.1" />
 		<PackageReference Include="Google.Protobuf" Version="3.33.5" />
+		<PackageReference Include="HarfBuzzSharp" Version="8.3.1.2" />
+		<PackageReference Include="HarfBuzzSharp.NativeAssets.Linux" Version="8.3.1.2" />
 		<PackageReference Include="Material.Icons.Avalonia" Version="2.4.1" />
 		<PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.2" />
 		<PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
 		<PackageReference Include="QRCoder" Version="1.7.0" />
 		<PackageReference Include="ReactiveUI" Version="22.3.1" />
 		<PackageReference Include="SharpCompress" Version="1.0.0" />
+		<PackageReference Include="ShowMeTheXaml.Avalonia" Version="1.5.1" />
+		<PackageReference Include="ShowMeTheXaml.Avalonia.Generator" Version="1.5.1" />
 		<PackageReference Include="SkiaSharp" Version="3.119.1" />
-		<!-- Android 使用不同的 SkiaSharp 后端 -->
-		<PackageReference Include="SkiaSharp.NativeAssets.Android" Version="3.119.1" />
+		<PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="3.119.1" />
 		<PackageReference Include="SukiUI" Version="6.0.1" />
 		<PackageReference Include="System.Configuration.ConfigurationManager" Version="10.0.2" />
+		<PackageReference Include="Tmds.DBus.Protocol" Version="0.20.0" />
 		<PackageReference Include="ZstdSharp.Port" Version="0.8.7" />
 	</ItemGroup>
 
-	<!-- Android 特定配置 -->
-	<ItemGroup Condition="'$(TargetFramework)' == 'net10.0-android'">
-		<!-- 移除不兼容的桌面库 -->
-		<PackageReference Remove="Avalonia.Desktop" />
-		<PackageReference Remove="Avalonia.Diagnostics" />
-		<PackageReference Remove="HarfBuzzSharp.NativeAssets.Linux" />
-		<PackageReference Remove="SkiaSharp.NativeAssets.Linux" />
-		<PackageReference Remove="SkiaSharp.NativeAssets.WebAssembly" />
-		<PackageReference Remove="HarfBuzzSharp.NativeAssets.WebAssembly" />
+	<!-- Linux 特定包 -->
+	<ItemGroup Condition="'$(RuntimeIdentifier)' == 'linux-x64' or '$(RuntimeIdentifier)' == 'linux-arm64'">
+		<PackageReference Include="Avalonia.X11" Version="11.2.8" />
+		<PackageReference Include="Avalonia.FreeDesktop" Version="11.2.8" />
 	</ItemGroup>
 
 	<ItemGroup>
 		<AvaloniaResource Include="Assets\**" />
 	</ItemGroup>
 
+	<!-- 移除不兼容的组件 -->
+	<ItemGroup>
+		<AdditionalFiles Remove="Extensions\**" />
+		<AdditionalFiles Remove="Features\Components\**" />
+		<AvaloniaXaml Remove="Extensions\**" />
+		<AvaloniaXaml Remove="Features\Components\**" />
+		<Compile Remove="Extensions\**" />
+		<Compile Remove="Features\Components\**" />
+		<EmbeddedResource Remove="Extensions\**" />
+		<EmbeddedResource Remove="Features\Components\**" />
+		<None Remove="Extensions\**" />
+		<None Remove="Features\Components\**" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Content Include="Assets\icon.ico" />
+	</ItemGroup>
+
 	<!-- 其他配置保持不变 -->
-	<!-- ... 你的其他 ItemGroup ... -->
+	<ItemGroup>
+		<Compile Update="Assets\Resources.Designer.cs">
+			<DesignTime>True</DesignTime>
+			<AutoGen>True</AutoGen>
+			<DependentUpon>Resources.resx</DependentUpon>
+		</Compile>
+		<!-- ... 其他 Compile 更新 ... -->
+	</ItemGroup>
+
+	<ItemGroup>
+		<EmbeddedResource Update="Assets\Resources.resx">
+			<Generator>PublicResXFileCodeGenerator</Generator>
+			<LastGenOutput>Resources.Designer.cs</LastGenOutput>
+		</EmbeddedResource>
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Update="Assets\OIG.N5o-removebg-preview.png">
+			<Pack>True</Pack>
+			<PackagePath>\</PackagePath>
+		</None>
+		<None Update="Settings.settings">
+			<Generator>SettingsSingleFileGenerator</Generator>
+			<LastGenOutput>Settings.Designer.cs</LastGenOutput>
+		</None>
+	</ItemGroup>
+
+	<ItemGroup>
+		<EmbeddedResource Include="Assets\space.sksl" />
+		<EmbeddedResource Include="Assets\clouds.sksl" />
+		<EmbeddedResource Include="Assets\weird.sksl" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<AvaloniaResource Update="Assets\Resources.resx">
+			<Generator>PublicResXFileCodeGenerator</Generator>
+			<LastGenOutput>Resources.Designer.cs</LastGenOutput>
+		</AvaloniaResource>
+	</ItemGroup>
 </Project>
